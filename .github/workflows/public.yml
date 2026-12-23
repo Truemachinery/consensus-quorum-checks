@@ -1,0 +1,46 @@
+name: Public development profile
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'Truemachinery/consensus-quorum-checks' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out independent checks
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: checks
+      - name: Check out the published protocol and frozen harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Layr-Labs/consensus-fast-public
+          ref: 4324f3d69b5fc155594e0782e3b9340a6e58491a
+          persist-credentials: false
+          path: challenge
+      - name: Check finite quorum predicates and negative controls
+        working-directory: challenge
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "4324f3d69b5fc155594e0782e3b9340a6e58491a"
+          python3 ../checks/quorums.py
+      - name: Prepare the organizer's pinned dependencies
+        working-directory: challenge
+        run: bash scripts/setup.sh
+      - name: Verify the certificate and run 84 public executions
+        working-directory: challenge
+        run: |
+          set -eu
+          export PATH="$HOME/.elan/bin:$PATH"
+          test -z "${CONSENSUS_SEED_KEY-}"
+          python3 scripts/run.py --mode dev --work .work/public
+          python3 ../checks/report.py
+      - name: Describe any unavailable stage
+        if: failure()
+        working-directory: challenge
+        run: |
+          df -h .
+          python3 ../checks/report.py --diagnose
