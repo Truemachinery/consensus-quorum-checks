@@ -1,6 +1,18 @@
 name: Public development profile
 on:
   workflow_dispatch:
+    inputs:
+      protocol:
+        description: Protocol branch
+        type: choice
+        required: true
+        default: baseline
+        options: [baseline, early, canonical]
+      sensitivity:
+        description: Run 12 additional public input sets
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -28,6 +40,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "4324f3d69b5fc155594e0782e3b9340a6e58491a"
           python3 ../checks/quorums.py
       - name: Test the projection and select a canonical report
+        if: inputs.protocol == 'canonical'
         working-directory: challenge
         run: |
           set -eu
@@ -36,6 +49,15 @@ jobs:
           git diff --check
           test "$(git diff --name-only)" = submission/ConsensusCandidate/Specs/Das.lean
           echo 'bbccd999402d6612bc24b7c2e3ad7180bf0bc5f16dfec380acd62ded389b5822  submission/ConsensusCandidate/Specs/Das.lean' | sha256sum -c -
+      - name: Test first-observation reserve votes
+        if: inputs.protocol == 'early'
+        working-directory: challenge
+        run: |
+          set -eu
+          python3 ../checks/early.py
+          git diff --check
+          test "$(git diff --name-only)" = submission/ConsensusCandidate/Specs/Das.lean
+          echo 'd2978af080ded91453da75aa25cf3de81927cb3cf1bba2b50a1a50cc122597dc  submission/ConsensusCandidate/Specs/Das.lean' | sha256sum -c -
       - name: Prepare the organizer's pinned dependencies
         working-directory: challenge
         run: bash scripts/setup.sh
@@ -52,7 +74,11 @@ jobs:
         run: |
           set -eu
           export PATH="$HOME/.elan/bin:$PATH"
-          python3 ../checks/timing.py
+          if [ "${{ inputs.sensitivity }}" = "true" ]; then
+            python3 ../checks/timing.py --sensitivity
+          else
+            python3 ../checks/timing.py
+          fi
       - name: Describe any unavailable stage
         if: failure()
         working-directory: challenge

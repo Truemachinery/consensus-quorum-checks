@@ -39,6 +39,8 @@ def timing(path, needed):
     return last, decisions, emitted, started
 
 def main():
+    if sys.argv[1:] not in ([], ['--sensitivity']):
+        raise SystemExit('expected no arguments or --sensitivity')
     if not __debug__ or os.environ.get('CONSENSUS_SEED_KEY'):
         raise RuntimeError('Only a public development run is supported')
     root = Path.cwd()
@@ -107,6 +109,44 @@ def main():
         print('All logged public latencies matched',sid)
     assert bench.digest_paths(cfg.parent)==report['profile_sha256']
     assert bench.contract_digest(root)==report['contract_sha256']
+
+    if '--sensitivity' not in sys.argv:
+        return
+    # Independent public test inputs. These do not change the scored profile.
+    labels = [1003, 1183, 1246, 1287, *range(31001, 31009)]
+    check = root/'.work/sensitivity'
+    scenarios = check/'cases'
+    dest = check/'output'
+    scenarios.mkdir(parents=True)
+    (dest/'cache').mkdir(parents=True)
+    mounts = [(work/'simulation-package', '/package', False), (dest, '/output', True),
+              (binary, '/tools/sim', False), (bench.isolation.lean_prefix(root), '/opt/lean', False),
+              (scenarios, '/scenarios', False), (work/'simulation/cache', '/output/cache', False)]
+    for label in labels:
+        latencies = {}
+        for s in profile['scenarios']:
+            sid = s['id']
+            # First set uses published simulator seed overrides directly.
+            # Second set uses the documented public scenario derivation.
+            seed = label if label < 31000 else bench.scenario_seed(dict(profile, master_seed=label), s, None)
+            name = str(label) + '-' + sid
+            (scenarios/(name+'.cfg')).write_text(bench.configuration(profile, s, seed))
+            cmd = ['/tools/sim', 'run', '--config', '/scenarios/'+name+'.cfg', *args, '--out', '/output/'+name]
+            assert report['library_sha256'] == bench.sha256_file(library)
+            bench.isolation.run(root, check, 'simulate', cmd, mounts, check/(name+'.log'),
+                                timeout=180, cwd='/output')
+            raw = dest/name/'runs.jsonl'
+            assert raw.is_file() and not raw.is_symlink() and raw.stat().st_size <= bench.MAX_RESULT_BYTES
+            rows = [bench.strict_json(row) for row in raw.read_text().splitlines()]
+            _, details = bench.aggregate(rows, s, profile, seed)
+            latencies[sid] = details['latencies_ns']
+            assert len(latencies[sid]) == 21
+        assert set(latencies) == {'honest-behaving-n7','crash-n7','withhold-n7','split-brain-n7'}
+        print('Sensitivity', json.dumps([label,latencies],separators=(',',':')), flush=True)
+    assert bench.built_library(work/'simulation') == library
+    assert report['library_sha256'] == bench.sha256_file(library)
+    assert bench.digest_paths(cfg.parent) == report['profile_sha256']
+    assert bench.contract_digest(root) == report['contract_sha256']
 
 if __name__=='__main__':
     main()
