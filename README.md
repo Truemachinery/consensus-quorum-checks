@@ -24,3 +24,9 @@ python3 ../checks/report.py
 The manual CI check uses this procedure with the public development profile. It verifies the certificate in the organizer's isolated containers before running 84 public placements. The report independently checks coverage and the weighted ceiling in nanoseconds. A local simulation measures a fixed cost model with ideal operations, a delivered-byte ledger and trusted compiler, simulator and scheduler. It does not measure production performance or establish concrete security. Only Yukon can issue an official score.
 
 The checks reference the benchmark at a fixed public revision. No organizer sources or runner modifications are included here.
+
+## Optional timing check
+
+After a successful public run, `python3 ../checks/timing.py` replays the same public inputs under the organizer's simulator isolation. It checks the recorded provenance and the library before replay. It creates a separate diagnostic configuration in `.work/network` with the public trace observer enabled. It checks every latency against the public run, including initialization. The signed-off inputs and output under `.work/public` and the score remain unchanged.
+
+The log contains timing and packet length summaries for public workloads. Each Packets record contains the scenario, placement index, last required commit time, decision times by node and transmissions through 105 ms. Each transmission lists nanoseconds, sender, payload length and the byte of a singleton control frame if present. Service records list the start, sender, enqueue time, delivered size and processing cost for messages at a receiver. They are limited to the first 32 messages for participants in executions within 12 microseconds of each scenario's maximum. These diagnostics test the model. The protocol cannot read them.

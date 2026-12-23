@@ -38,6 +38,12 @@ jobs:
           test -z "${CONSENSUS_SEED_KEY-}"
           python3 scripts/run.py --mode dev --work .work/public
           python3 ../checks/report.py
+      - name: Check delivery times in a separate public diagnostic replay
+        working-directory: challenge
+        run: |
+          set -eu
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 ../checks/timing.py
       - name: Describe any unavailable stage
         if: failure()
         working-directory: challenge
