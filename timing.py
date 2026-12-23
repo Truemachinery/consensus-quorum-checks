@@ -103,7 +103,7 @@ def main():
             # Bound log volume. All observations come from the public profile.
             diag = [sid,k,tick,d,[x for x in e if x[0]<=tick and x[0]<105000000]]
             print('Packets',json.dumps(diag,separators=(',',':')))
-            if tick+profile['initialization_ns']>=max(preview['latencies_ns'])-12000:
+            if sid.startswith('withhold') or tick+profile['initialization_ns']>=max(preview['latencies_ns'])-12000:
                 for node in sorted(need):
                     print('Service',json.dumps([sid,k,node,r[node][:32]],separators=(',',':')))
         print('All logged public latencies matched',sid)

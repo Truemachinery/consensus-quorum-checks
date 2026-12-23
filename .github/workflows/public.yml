@@ -7,7 +7,7 @@ on:
         type: choice
         required: true
         default: baseline
-        options: [baseline, early, canonical]
+        options: [baseline, early, canonical, priority]
       sensitivity:
         description: Run 12 additional public input sets
         type: boolean
@@ -58,6 +58,15 @@ jobs:
           git diff --check
           test "$(git diff --name-only)" = submission/ConsensusCandidate/Specs/Das.lean
           echo 'd2978af080ded91453da75aa25cf3de81927cb3cf1bba2b50a1a50cc122597dc  submission/ConsensusCandidate/Specs/Das.lean' | sha256sum -c -
+      - name: Test priority for the primary advertisement
+        if: inputs.protocol == 'priority'
+        working-directory: challenge
+        run: |
+          set -eu
+          python3 ../checks/priority.py
+          git diff --check
+          test "$(git diff --name-only)" = submission/ConsensusCandidate/Specs/Das.lean
+          echo '5c3899149ef18f181fa5ca001a43a6d842c08c18b0c5ed80b492fded604b2487  submission/ConsensusCandidate/Specs/Das.lean' | sha256sum -c -
       - name: Prepare the organizer's pinned dependencies
         working-directory: challenge
         run: bash scripts/setup.sh
