@@ -27,6 +27,15 @@ jobs:
           set -eu
           test "$(git rev-parse HEAD)" = "4324f3d69b5fc155594e0782e3b9340a6e58491a"
           python3 ../checks/quorums.py
+      - name: Test the projection and select a canonical report
+        working-directory: challenge
+        run: |
+          set -eu
+          python3 ../checks/projections.py
+          python3 ../checks/canonical.py
+          git diff --check
+          test "$(git diff --name-only)" = submission/ConsensusCandidate/Specs/Das.lean
+          echo 'bbccd999402d6612bc24b7c2e3ad7180bf0bc5f16dfec380acd62ded389b5822  submission/ConsensusCandidate/Specs/Das.lean' | sha256sum -c -
       - name: Prepare the organizer's pinned dependencies
         working-directory: challenge
         run: bash scripts/setup.sh
